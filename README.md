@@ -9,7 +9,6 @@ This is a fork that does remove the notification and beep sound from https://git
   divisor and most of the floating-point step sites this patcher builds on.
 - **Jutsu-Senseii** for P5SHighFps 
 - **Lyall** for P5StrikersFix.
-- 
 
 ## License and disclaimer
 
