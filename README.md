@@ -1,6 +1,6 @@
 # ASI fork of P5SHighFps: Persona 5 Strikers at 120 FPS without speed-up
 
-This is a fork that does remove the notification and beep sound from https://github.com/Jutsu-Senseii/P5SHighFps but has installation with an ASI file (Which does require an ASI loader and [a DLL overide in Steam's launch options if on Linux](https://silentsblog.com/setup-instructions/#:~:text=Proton%2FWine,-This)
+This is an AI fork that does remove the notification and beep sound from https://github.com/Jutsu-Senseii/P5SHighFps but has installation with an ASI file (Which does require an ASI loader and [a DLL overide in Steam's launch options if on Linux](https://silentsblog.com/setup-instructions/#:~:text=Proton%2FWine,-This)
 
 
 ## Credits
