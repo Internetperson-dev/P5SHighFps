@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace P5SHighFps.Native;
 
 /// <summary>Reads and writes the memory of another process (the game) through the Windows API.</summary>
-sealed class RemoteProcess : IDisposable
+sealed class RemoteProcess : IMemory, IDisposable
 {
     readonly nint h;
 
@@ -24,6 +24,7 @@ sealed class RemoteProcess : IDisposable
     }
 
     public int ReadInt(long addr) => BitConverter.ToInt32(Read(addr, 4));
+    public long ReadLong(long addr) => BitConverter.ToInt64(Read(addr, 8));
 
     public void Write(long addr, byte[] b)
     {

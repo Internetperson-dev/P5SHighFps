@@ -119,6 +119,46 @@ empty.
 | `+230` / `+234` / `+238` | Constants: 1 (int), 2.0, 0.0 |
 | `+240` | Short motion stub |
 
+## Injection methods
+
+The patch list, code cave and all stub bytes are produced by the same C# code (`Addresses`, `CodeCave`,
+`PatchBuilder`) for both builds. Only the way they are copied into the game differs.
+
+### External patcher (Windows, `src/P5SHighFps`)
+
+`GameLauncher` starts `%command%`, finds the `game.exe` process and `RemoteProcess` opens it with `OpenProcess`.
+Reads and writes use `ReadProcessMemory` / `WriteProcessMemory`; code writes are bracketed by `VirtualProtectEx`;
+the process is suspended with `NtSuspendProcess`. F8/F9 are read globally with `GetAsyncKeyState` while the game has
+focus, and the overlay/beeps are drawn by the separate patcher process.
+
+### In-process ASI / `dinput8.dll` proxy (`src/P5SHighFps.Proxy`, Linux/Proton and Windows)
+
+The build produces the same PE twice: `P5SHighFps.asi` for an ASI loader and `dinput8.dll` as a standalone proxy.
+Ultimate ASI Loader (the `dinput8.dll` shipped with many P5S mods) loads every `*.asi` in `<game>/scripts/` with
+`LoadLibrary`, so `DllMain` runs inside `game.exe`. Without a loader, `game.exe`'s static import of
+`dinput8.dll!DirectInput8Create` provides the same result; in that variant the exported `DirectInput8Create` forwards
+to the real `C:\windows\system32\dinput8.dll`, so input keeps working unchanged.
+
+`DllMain` starts a worker thread; after `startup_delay` it verifies the PE `TimeDateStamp`, the empty code cave and
+every expected instruction, then applies the patch **inside the game process**:
+
+- code pages are made writable with `VirtualProtect` on the current process (no remote API, no `ptrace`, works in the
+  Flatpak sandbox);
+- all other game threads are suspended with `Toolhelp32` + `SuspendThread` while bytes are written, matching the
+  external patcher's `NtSuspendProcess` guarantee, then resumed;
+- the cave page stays `PAGE_EXECUTE_READWRITE` because the stubs write the frame counter and tick accumulator.
+
+There are no hard-coded patch bytes in the DLL. `tools/PatchGen` runs the shared C# code against `game.exe` and emits
+`patch_data.h` (patch sites with original/replacement bytes, the finished cave image, and the offsets of the
+frame-rate-dependent immediates). The proxy only computes the module base and copies the data; `p5s_retarget` performs
+the same arithmetic as `CodeCave.Retarget` when F8/F9 changes the target. Because the generated `rel32` displacements
+are relative to addresses inside the module, everything is position-independent.
+
+The proxy reads F8/F9 with `GetAsyncKeyState` from inside the game, and additionally accepts a `P5SHighFps.cmd` file
+containing `120`, `240` or `off` as a focus-independent fallback. Settings (`fps`, `fps_alt`, `autostart`,
+`startup_delay`, `int_ticks`, `log`) come from `P5SHighFps.ini`. The ini, command file and log use the `game.exe`
+directory; when the ASI is in `scripts/`, that folder is checked as a fallback.
+
 ## Frame rate presets (F8 / F9)
 
 F8 selects 120 FPS and F9 selects 240 FPS; pressing the active key turns the patch off, pressing the other one switches.
@@ -146,8 +186,18 @@ A switch runs with the game suspended: `CodeCave.Retarget` rewrites the step (`6
 | `Patching/PatchBuilder.cs` | Builds and verifies the patch list |
 | `Patching/Patcher.cs` | Applies / removes the patches with the game suspended |
 | `Diagnostics/Bisection.cs` | F5/F6 bisection |
+| `Native/IMemory.cs` | Memory interface shared by the patcher, the proxy generator and the offline generator |
 | `Native/RemoteProcess.cs` | Reads and writes the game's memory (Windows API) |
 | `UI/Overlay.cs`, `UI/Feedback.cs`, `UI/Keyboard.cs` | On-screen banner, beeps, global key polling |
+
+In-process proxy and generator:
+
+| File | Role |
+|---|---|
+| `src/P5SHighFps.Proxy/dinput8.c` | ASI / `dinput8.dll` plugin: version check, cave install, thread suspension, F8/F9 and command file, log |
+| `src/P5SHighFps.Proxy/patch_data.h` | Generated patch sites and cave image (not edited by hand) |
+| `tools/PatchGen/Program.cs` | Runs the shared C# patch code against a `game.exe` file and emits `patch_data.h` |
+| `build-proxy.sh` | Generates `patch_data.h`, compiles `dinput8.dll` into `release/P5SHighFps` |
 
 ## Research tools (`tools/P5SScan`)
 

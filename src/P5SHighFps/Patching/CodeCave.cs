@@ -17,13 +17,13 @@ sealed class CodeCave
 {
     static readonly int[] ThunkRegisters = [0, 1, 2, 3, 6, 7, 8, 9];
 
-    readonly RemoteProcess mem;
+    readonly IMemory mem;
     readonly long baseAddr;
     readonly long start;
 
     public long Step => start;
     public long FrameCount => start + 0x08;
-    long TickAccumulator => start + 0xB0;
+    public long TickAccumulator => start + 0xB0;
     public long SetFrameRateStub => start + 0x100;
     public long AnchorCountStub => start + 0x140;
     public long AnchorTicksStub => start + 0x180;
@@ -33,13 +33,13 @@ sealed class CodeCave
     public long ConstOne => start + 0x230;
     long ShortMotionMax => start + 0x234;
     long FloatZero => start + 0x238;
-    long FpsRatio => start + 0x23C;
+    public long FpsRatio => start + 0x23C;
     public long ShortMotionStub => start + 0x240;
     public long GaugeStub => start + 0x2A0;
     public long LockOnStub => start + 0x2C0;
     public long Thunk(int reg) => start + 0x10 + reg * 0x10;
 
-    public CodeCave(RemoteProcess mem, long baseAddr)
+    public CodeCave(IMemory mem, long baseAddr)
     {
         this.mem = mem;
         this.baseAddr = baseAddr;

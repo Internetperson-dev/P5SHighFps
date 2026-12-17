@@ -7,7 +7,7 @@ namespace P5SHighFps.Patching;
 /// Builds the list of patches. Every site is checked against the expected instruction bytes first; a site that does
 /// not match is skipped and logged, so nothing unexpected is ever overwritten.
 /// </summary>
-sealed class PatchBuilder(RemoteProcess mem, long baseAddr, CodeCave cave)
+sealed class PatchBuilder(IMemory mem, long baseAddr, CodeCave cave)
 {
     public List<Patch> Patches { get; } = [];
     /// <summary>Diagnostics only: divisor readers that the bisection can force to 1.</summary>

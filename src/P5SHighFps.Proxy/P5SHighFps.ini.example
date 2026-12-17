@@ -1,0 +1,26 @@
+; P5SHighFps configuration for the dinput8.dll proxy.
+; Every key is optional; delete this file to use the defaults.
+;
+; Copy it next to game.exe (or next to P5SHighFps.asi in scripts/) and remove the ".example" extension.
+; The log is written to P5SHighFps.log next to game.exe, next to the ASI, or to the temporary folder.
+
+[P5SHighFps]
+
+; Frame rate selected by F8 and applied automatically at startup.
+fps=120
+
+; Frame rate selected by F9.
+fps_alt=240
+
+; 1 = apply fps automatically after startup_delay (recommended).
+; 0 = wait for F8/F9 or a P5SHighFps.cmd command.
+autostart=1
+
+; Milliseconds to wait after the DLL is loaded before patching.
+startup_delay=4000
+
+; 1 = enable the integer counter fixes (eye blinking, integer timers). Only disable for troubleshooting.
+int_ticks=1
+
+; 1 = write P5SHighFps.log.
+log=1

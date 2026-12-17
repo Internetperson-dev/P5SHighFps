@@ -4,7 +4,7 @@ using P5SHighFps.Native;
 namespace P5SHighFps.Patching;
 
 /// <summary>Applies or removes the patches while the game is suspended, and sets the frame globals accordingly.</summary>
-sealed class Patcher(RemoteProcess mem, long baseAddr, CodeCave cave, int initialFps, IReadOnlyList<Patch> patches, IReadOnlyList<Patch> bisectionCandidates)
+sealed class Patcher(IMemory mem, long baseAddr, CodeCave cave, int initialFps, IReadOnlyList<Patch> patches, IReadOnlyList<Patch> bisectionCandidates)
 {
     readonly int origDivisor = mem.ReadInt(baseAddr + Addresses.Divisor);
     readonly int origFps = mem.ReadInt(baseAddr + Addresses.FpsInt);

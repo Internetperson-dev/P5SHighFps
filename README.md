@@ -45,6 +45,8 @@ The game logic is tied to the frame rate: raising the cap alone makes everything
   untouched: the patcher shows an error and the game runs normally at 60 FPS.
 - **Windows 10/11 x64** with the **[.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0)**.
   If it is missing, Windows shows a prompt with a download link the first time you run the patcher.
+- **Linux / Steam Deck**: Proton 8 or newer (or any Wine with a working `dinput8.dll`). Use the `dinput8.dll` proxy
+  described below; it needs neither .NET nor any external program.
 - A PC that can hold the target frame rate. Like the original game at 60 FPS, dropping below the target slows the
   game down instead of skipping frames.
 
@@ -75,6 +77,56 @@ The game logic is tied to the frame rate: raising the cap alone makes everything
    time to go to 240 FPS.
 
 To uninstall, clear the launch options. Nothing else was changed.
+
+## Linux / Steam Deck (Proton)
+
+On Linux the mod is loaded as an **ASI plugin**. Ultimate ASI Loader — the `dinput8.dll` that most P5S mods
+(including P5StrikersFix) already install — loads every `*.asi` from `<game>/scripts/` into `game.exe` at startup. The
+patch therefore runs **inside the game**: no external program, no launch options, no `%command%`, no `ptrace`, no
+`/proc/<pid>/mem` and no focus or global-hotkey problem. It works in the Steam Flatpak and on Steam Deck.
+
+1. Download `P5SHighFps.asi` from the [Releases](../../releases) page (or build it from source, see below).
+2. Copy it into the `scripts` folder inside the game folder:
+   `.../steamapps/common/P5S/scripts/P5SHighFps.asi`
+   (For the Flatpak:
+   `~/.var/app/com.valvesoftware.Steam/.steam/steam/steamapps/common/P5S/scripts/P5SHighFps.asi`.)
+3. Start the game normally from Steam. About 4 seconds after it starts, the patch applies automatically at 120 FPS and
+   writes `P5SHighFps.log` next to `game.exe` (or in `scripts/`). The game needs no other setup.
+4. In the game options, set the frame rate to **60 FPS** and **turn V-Sync off**, exactly as on Windows.
+
+If your install has no ASI loader at all, there is a standalone `dinput8.dll` in the release: copy it next to
+`game.exe` instead. `game.exe` imports `dinput8.dll`, so it is mapped into the game at startup as well. **Do not
+overwrite an existing `dinput8.dll`** — that file is usually the ASI loader.
+
+Controls inside the game:
+
+| Key | Action |
+|---|---|
+| **F8** | 120 FPS. Press it again while active to turn the patch off (original 60 FPS) |
+| **F9** | 240 FPS. Press it again while active to turn the patch off |
+
+If a key does not reach the game in your Proton/Wayland/controller setup, use the command file: create
+`P5SHighFps.cmd` next to `game.exe` (or next to the ASI) containing `120`, `240` or `off`. The file is read and
+deleted within half a second, so it works regardless of focus or keyboard layout.
+
+Optional configuration: copy `P5SHighFps.ini.example` to `P5SHighFps.ini` next to `game.exe` (or next to the ASI). It
+sets the default and alternate frame rates, the startup delay, autostart and the integer-counter fixes:
+
+```ini
+[P5SHighFps]
+fps=120
+fps_alt=240
+autostart=1
+startup_delay=4000
+int_ticks=1
+log=1
+```
+
+To uninstall, delete `P5SHighFps.asi` from `scripts/` (and `P5SHighFps.ini` / `P5SHighFps.log` if present). If you
+used the standalone `dinput8.dll`, delete that instead.
+
+The same ASI/DLL works on Windows: put `P5SHighFps.asi` in `scripts/` with an ASI loader, or `dinput8.dll` next to
+`game.exe` if the game has no ASI loader. The .NET runtime is not needed for this method.
 
 ### Verifying the download
 
@@ -112,6 +164,13 @@ low beep, grey banner). The game pauses when it loses focus, so keys are read gl
   The most common one is an unsupported game version.
 - **The game runs in slow motion**: turn V-Sync off in the game options, and check that your PC holds the target
   frame rate (the log reports the actual rate every 5 seconds as `frames: 120.0/s`).
+- **Linux/Proton: no log file appears** next to `game.exe` or in `scripts/`: the ASI was not loaded. Make sure the
+  file is named exactly `P5SHighFps.asi` and is inside `<game>/scripts/`, and that an ASI loader (`dinput8.dll`,
+  usually already there for P5StrikersFix) is present in the game folder. A read-only mount makes the log fall back
+  to the system temporary folder.
+- **Linux/Proton: the log says the patch is on, but F8/F9 do nothing**: some controllers/keyboard layouts do not
+  deliver function keys to the game. Write `120`, `240` or `off` into `P5SHighFps.cmd` next to `game.exe` (or next
+  to the ASI) instead; the file is picked up within half a second and deleted.
 - **No banner but beeps work**: the game runs in exclusive fullscreen; switch to borderless.
 - **Something looks too fast or too slow**: press the active key (F8 at 120 FPS, F9 at 240 FPS) to compare with the original
   behaviour, then open an issue with
@@ -148,6 +207,8 @@ replaces the floating-point uses of that divisor with 60/target (0.5 at 120 FPS)
 
 ## Building from source
 
+### Windows patcher
+
 Requires the .NET 10 SDK.
 
 ```
@@ -156,6 +217,21 @@ dotnet publish -c Release -o ../../release/P5SHighFps
 ```
 
 The build is deterministic and embeds no local paths.
+
+### ASI plugin / `dinput8.dll` proxy (Linux / Proton / Windows)
+
+The proxy contains no hard-coded patch bytes: `tools/PatchGen` runs the same C# patch code as the Windows build
+against `game.exe` and writes `patch_data.h`, then the C DLL is compiled. This keeps both injection methods
+byte-for-byte identical. You need the .NET 10 SDK, `x86_64-w64-mingw32-gcc` (mingw-w64), and the supported v1.03
+`game.exe`:
+
+```
+./build-proxy.sh /path/to/steamapps/common/P5S/game.exe
+```
+
+The result is `release/P5SHighFps/P5SHighFps.asi` (plus a standalone `dinput8.dll` and an example
+`P5SHighFps.ini`). Copy the `.asi` into the game's `scripts/` folder. Re-run the generator whenever the patch code
+changes; `patch_data.h` is generated, not edited by hand.
 
 ## Support
 
